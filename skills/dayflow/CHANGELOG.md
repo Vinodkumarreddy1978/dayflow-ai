@@ -28,3 +28,4 @@ the user's own AI assistant, with the data in one file the user owns.
 - Works without code execution by following the same definitions by hand.
 - Paste-in instructions and a single-file engine for ChatGPT, Gemini, Claude
   Projects and other assistants.
+- Released under the Apache License 2.0 (`LICENSE`, `NOTICE`).

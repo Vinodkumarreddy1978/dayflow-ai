@@ -1,0 +1,8 @@
+DayFlow skill
+Copyright 2026 Vinod Kumar Reddy (https://github.com/Vinodkumarreddy1978)
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The Windows-to-IANA time zone table in scripts/dayflow_lib/winzones.py follows
+the mappings published by the Unicode CLDR project (windowsZones), which are
+available under the Unicode License.

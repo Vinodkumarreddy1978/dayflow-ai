@@ -34,8 +34,14 @@ Version: see [`VERSION`](VERSION). Changes: [`CHANGELOG.md`](CHANGELOG.md).
 | ChatGPT Business, Enterprise, Edu or Healthcare               | The skill zip                         | No                              |
 | ChatGPT Free, Go, Plus or Pro; Claude Projects; anything else | The paste-in instructions and 3 files | No                              |
 
-Download `dayflow-<version>-all-platforms.zip`, which holds everything, or
-`dayflow-<version>-claude-skill.zip` for the skill uploads.
+### Releases
+
+Download the zips from the
+[Releases page](https://github.com/Vinodkumarreddy1978/dayflow-skill/releases):
+`dayflow-<version>-all-platforms.zip` holds everything, and
+`dayflow-<version>-claude-skill.zip` is for the skill uploads. Users of Claude Code
+or Cursor can instead clone the repository (see below), which is the skill folder
+itself.
 
 ### Getting Python (Claude Code and Cursor only)
 
@@ -68,8 +74,13 @@ Available on Free, Pro, Max, Ultra, Team and Enterprise.
 
 ### Claude Code
 
-Unzip the all-platforms zip and copy the `dayflow` folder to your personal
-skills folder:
+**With git** (easiest to update): clone the repository straight into your skills
+folder. The repository root is the skill folder.
+
+- **Windows (PowerShell):** `git clone https://github.com/Vinodkumarreddy1978/dayflow-skill.git $HOME\.claude\skills\dayflow`
+- **macOS:** `git clone https://github.com/Vinodkumarreddy1978/dayflow-skill.git ~/.claude/skills/dayflow`
+
+**From the zip:** unzip the all-platforms zip and copy its `dayflow` folder there:
 
 - **Windows (PowerShell):** `Expand-Archive dayflow-1.0.0-all-platforms.zip $env:TEMP\df; Copy-Item -Recurse $env:TEMP\df\dayflow $HOME\.claude\skills\dayflow`
 - **macOS:** `unzip dayflow-1.0.0-all-platforms.zip -d /tmp/df && mkdir -p ~/.claude/skills && cp -R /tmp/df/dayflow ~/.claude/skills/`
@@ -79,10 +90,15 @@ For one project only, use `.claude/skills/dayflow` inside that project.
 
 ### Cursor
 
-Copy the `dayflow` folder to `~/.cursor/skills/dayflow` (Windows:
-`%USERPROFILE%\.cursor\skills\dayflow`), or to `.cursor/skills/dayflow` in a
-project. Cursor also loads skills from `~/.claude/skills`, so one copy can serve
-both Claude Code and Cursor.
+The same two ways, into `~/.cursor/skills/dayflow` (Windows:
+`$HOME\.cursor\skills\dayflow`), or into `.cursor/skills/dayflow` in a project:
+
+- **With git:** `git clone https://github.com/Vinodkumarreddy1978/dayflow-skill.git ~/.cursor/skills/dayflow`
+  (Windows: `git clone https://github.com/Vinodkumarreddy1978/dayflow-skill.git $HOME\.cursor\skills\dayflow`)
+- **From the zip:** copy the zip's `dayflow` folder there.
+
+Cursor also loads skills from `~/.claude/skills`, so one copy can serve both
+Claude Code and Cursor.
 ([Cursor skills](https://docs.grok.com/build/agents-window/skills))
 
 In Claude Code and Cursor, keep your data file outside the skill folder (for
@@ -229,7 +245,9 @@ Your data is separate from the skill, so updating never touches it.
 1. Keep a copy of `dayflow-data.json` somewhere safe.
 2. Install the new version the same way as the old one:
    - Claude.ai, Gemini or ChatGPT skills: remove the old skill, then upload the new zip.
-   - Claude Code or Cursor: replace the `dayflow` folder.
+   - Claude Code or Cursor, installed with git: run `git pull` in the skill folder
+     (for example `git -C ~/.claude/skills/dayflow pull`).
+   - Claude Code or Cursor, installed from a zip: replace the `dayflow` folder.
    - Paste-in: replace the instructions and the three files.
 3. Carry on. If the new version changed the file format, it upgrades your file
    the first time it saves, keeping everything it doesn't recognise.
@@ -251,6 +269,8 @@ update the skill; your file has not been changed.
 
 ## For maintainers
 
+Run these from the repository root (the skill folder).
+
 - Tests (standard library only): `python -m unittest discover -s tests -t tests`
 - Examples (synthetic data only): `python tools/make_examples.py`
 - Release zips into `dist/`: `python tools/build_release.py`
@@ -259,4 +279,9 @@ update the skill; your file has not been changed.
 - A data format change needs `SCHEMA_VERSION` + 1 and a step in
   `store.MIGRATIONS`, and must never drop fields.
 
-License: not chosen yet.
+## License
+
+Copyright 2026 Vinod Kumar Reddy. Licensed under the
+[Apache License, Version 2.0](LICENSE); see also [NOTICE](NOTICE). You may use,
+modify and share DayFlow under its terms. It is provided "as is", without
+warranties of any kind.

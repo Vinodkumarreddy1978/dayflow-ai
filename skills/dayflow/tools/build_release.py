@@ -153,6 +153,9 @@ def main():
     if VERSION != version:
         sys.exit("VERSION (%s) and dayflow_lib.VERSION (%s) differ" % (version, VERSION))
     frontmatter_ok()
+    for required in ("LICENSE", "NOTICE", "SKILL.md", "VERSION"):
+        if not os.path.isfile(os.path.join(ROOT, required)):
+            sys.exit("%s is missing from the skill folder" % required)
     os.makedirs(DIST, exist_ok=True)
     build(os.path.join(DIST, "dayflow-%s-claude-skill.zip" % version), CLAUDE_SKIP_FILES)
     build(os.path.join(DIST, "dayflow-%s-all-platforms.zip" % version), set(), with_knowledge=True)

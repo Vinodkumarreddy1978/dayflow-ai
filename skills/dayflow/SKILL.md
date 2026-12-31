@@ -1,6 +1,7 @@
 ---
 name: dayflow
 description: DayFlow time tracking that lives in one data file the user owns. Logs activities from plain chat ("worked on the report 2-4pm", "started coding", "stop", "yesterday lunch 1-2"), edits and undoes entries, manages categories, productivity weights and goals, syncs finished meetings from a calendar (connector or .ics export), builds daily, weekly, monthly and custom reports with category shares, distracted time, productivity score, goal progress and streaks, creates reminder .ics files, imports the DayFlow website's data download and exports CSV. Use whenever the user mentions DayFlow, a dayflow-data.json file or DayFlow export, logging or tracking their time or day, a time report or "where did my time go", productivity score, streaks, time goals, or syncing meetings into a time log, even if they do not say "DayFlow".
+license: Apache-2.0
 compatibility: Python 3.9+ standard library for scripts/dayflow.py; without code execution, follow references/no-code.md.
 ---
 
