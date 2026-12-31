@@ -6,3 +6,7 @@ playwright-report
 test-results
 pnpm-lock.yaml
 package-lock.json
+
+# DayFlow skill: data-file examples keep the script's one-record-per-line layout
+skills/dayflow/examples/sample-data.json
+skills/dayflow/assets/dayflow-data.template.json
