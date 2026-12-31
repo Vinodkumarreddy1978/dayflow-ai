@@ -7,6 +7,24 @@ import { cn } from "@/lib/utils";
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/**
+ * Everything inside the panel that a user can Tab to, in document order.
+ *
+ * The `offsetParent` test rules out controls that are in the markup but not on
+ * screen. It is null for anything `display: none`, and also for anything
+ * `position: fixed` - which costs nothing here, because the only fixed element
+ * is the overlay the panel sits inside rather than any control within it. A
+ * control that is not rendered belongs in neither list: focusing it does
+ * nothing, and including it in the trap makes Tab appear to be broken.
+ */
+function focusableWithin(panel: HTMLElement | null): HTMLElement[] {
+  if (!panel) return [];
+
+  return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (element) => element.offsetParent !== null,
+  );
+}
+
 interface ModalProps {
   open: boolean;
   onClose: () => void;
@@ -41,65 +59,90 @@ export function Modal({
   const panelRef = useRef<HTMLDivElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
 
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-        return;
-      }
+  // Read at event time rather than closed over, so that `handleKeyDown` and the
+  // effect that installs it never change identity. Callers pass an inline arrow
+  // far more often than not, and a dialog that only behaves when it is handed a
+  // memoised callback is a trap for whoever writes the next one.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
-      if (event.key !== "Tab" || !panelRef.current) return;
+  const handleKeyDown = useCallback((event: KeyboardEvent) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onCloseRef.current();
+      return;
+    }
 
-      const focusable = Array.from(
-        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE),
-      ).filter((element) => element.offsetParent !== null);
+    if (event.key !== "Tab" || !panelRef.current) return;
 
-      if (focusable.length === 0) {
-        event.preventDefault();
-        return;
-      }
+    const focusable = focusableWithin(panelRef.current);
 
-      const first = focusable[0]!;
-      const last = focusable[focusable.length - 1]!;
-      const active = document.activeElement;
+    if (focusable.length === 0) {
+      event.preventDefault();
+      return;
+    }
 
-      if (event.shiftKey && active === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    },
-    [onClose],
-  );
+    const first = focusable[0]!;
+    const last = focusable[focusable.length - 1]!;
+    const active = document.activeElement;
+
+    if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }, []);
 
   useEffect(() => {
     if (!open) return;
-
-    previouslyFocused.current = document.activeElement as HTMLElement | null;
 
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
     document.addEventListener("keydown", handleKeyDown);
 
+    return () => {
+      document.body.style.overflow = overflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open, handleKeyDown]);
+
+  /*
+    Focus, deliberately in an effect of its own that depends on nothing but
+    `open`.
+
+    It used to share the effect above, which depends on the key handler, which
+    depended in turn on `onClose` - and most callers write that as an inline
+    arrow. Any render of the calling component therefore tore the effect down
+    and ran it again, and running it again moves focus to the first control in
+    the panel. In the delete dialog the caller re-renders on every keystroke and
+    the first control is the export button DF-PRV-023 requires above the
+    confirmation field, so the phrase that dialog asks you to type could not be
+    typed at all. Opening the dialog is now the only thing that moves focus into
+    it.
+  */
+  useEffect(() => {
+    if (!open) return;
+
+    previouslyFocused.current = document.activeElement as HTMLElement | null;
+
     // Focus the first control rather than the panel, so a keyboard user starts
     // where they can act instead of having to tab in.
     const timer = window.setTimeout(() => {
-      const first = panelRef.current?.querySelector<HTMLElement>(FOCUSABLE);
+      const [first] = focusableWithin(panelRef.current);
       (first ?? panelRef.current)?.focus();
     }, 0);
 
     return () => {
-      document.body.style.overflow = overflow;
-      document.removeEventListener("keydown", handleKeyDown);
       window.clearTimeout(timer);
       // DF-A11Y-024: returning focus to the trigger is what makes a dialog feel
       // like a detour rather than a teleport.
       previouslyFocused.current?.focus?.();
     };
-  }, [open, handleKeyDown]);
+  }, [open]);
 
   if (!open || typeof document === "undefined") return null;
 

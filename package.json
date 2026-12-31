@@ -52,6 +52,7 @@
     "@types/web-push": "^3.6.4",
     "eslint": "^9.0.0",
     "eslint-config-next": "^15.5.22",
+    "jsdom": "^30.0.1",
     "prettier": "^3.4.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.0",
