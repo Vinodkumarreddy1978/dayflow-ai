@@ -1,8 +1,9 @@
 # DayFlow AI — continuation brief
 
 Written 4 Aug 2026, revised the same day, again on 5 Aug 2026 after a full verification run,
-again on 6 Aug 2026 after the app was deployed and its first real users found things, and
-again on 7 Aug 2026 after the WIP branch was verified and the verification gaps closed.
+again on 6 Aug 2026 after the app was deployed and its first real users found things,
+again on 7 Aug 2026 after the WIP branch was verified and the verification gaps closed, and
+again on 31 Dec 2026 after PRs #1–#4 had merged and the delete-dialog focus bug was fixed.
 Point a new chat at this file to resume without re-deriving context.
 
 Read `README.md` for setup and `docs/README.md` for the specification map. This file
@@ -10,25 +11,39 @@ covers only what a fresh session cannot infer from the repository itself.
 
 ---
 
-## 0. Read this first — the WIP branch is verified, not yet merged
+## 0. Read this first — everything through PR #4 is on `main`
 
-The app is **deployed and live on Vercel**, tracking `main`. Treat `main` as production.
+The app is **deployed and live on Vercel**, tracking `main`. Treat `main` as production;
+merging deploys.
 
-Branch `wip/session-handoff-2026-08-06` holds the post-deployment fixes from section 7, plus
-the verification cleanup from 7 Aug 2026. It has been typechecked, linted, tested, built and
-budget-checked as a set. **It has not been merged to `main`.** Merging deploys.
+`origin/main` is `c405327`. All four pull requests so far are merged:
+
+| PR  | Merge     | What it carried                                                                    |
+| --- | --------- | ---------------------------------------------------------------------------------- |
+| #1  | `b9077c4` | The post-deployment fixes from section 7 and the 7 Aug verification cleanup        |
+| #2  | `b6b88ae` | Settings Switch thumb fix, Saved toast, phone More sheet                           |
+| #3  | `ffdc877` | Session handoff branch: "Confirm settings saves and restore the phone More sheet"  |
+| #4  | `c405327` | Settings mistouch protection (Undo, deferred confirms) and the time zone reverting |
+
+PR #4 added migration `0018_timezone_source.sql`, so that a time zone the user picked is no
+longer overwritten by the one the browser detects.
+
+Branch `fix/modal-focus-steal`, ahead of `main` and **not pushed**, fixes the
+delete-account dialog: typing the confirmation phrase moved focus to "Download my data" after
+every keystroke, so the account could not be deleted. `src/components/ui/modal.tsx` now moves
+focus into a dialog only when it opens, rather than on every render of the caller.
+`src/components/ui/modal.test.tsx` is the repository's first DOM test (jsdom, dev dependency
+only) and covers focus on open, the regression, the Tab trap, Escape and return of focus.
 
 What a resume session should do next, in order:
 
-1. Confirm the suite in section 1 still passes on the branch tip.
-2. Apply migrations `0014`–`0017` to the live database (operator, SQL editor) — the streak
-   and insights fixes are inert until `0016` and `0017` are applied; account deletion needs
-   `0015`; daily-report cron needs `0014`.
-3. Merge to `main` only when ready to deploy.
-4. On-device check of the mobile tab bar (section 7.5) — the component is present in code;
-   the original report was never reproduced after the disconnect.
+1. Push `fix/modal-focus-steal` and open a PR, when the operator authorises it.
+2. Confirm in the Supabase dashboard that migrations `0014`–`0018` are really applied — see
+   section 3. The operator reported running them in Aug 2026; nothing in the repository proves it.
+3. Work the outstanding operator items in section 6.
+4. On-device check of the mobile tab bar (section 7.5).
 
-What landed on the branch, by area — all verified locally on 7 Aug 2026:
+What PR #1 landed, by area — all verified locally on 7 Aug 2026:
 
 | Files                                                                     | Intent                                                              | Status                                                    |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -38,11 +53,15 @@ What landed on the branch, by area — all verified locally on 7 Aug 2026:
 | `src/app/api/reports/generate/route.ts`, `src/lib/ai/provider.ts`, `0017` | Insights failing to generate — see section 7.4                      | Code green; needs live `0017`                             |
 | `.github/workflows/ci.yml`, `package.json`, `package-lock.json`           | Dependency audit and Node 24 actions                                | `npm audit --audit-level=high` clean; `@v7` pins are real |
 | `e2e/public-routes.spec.ts`                                               | Four failing Playwright tests                                       | Tests corrected; form is non-enumerating                  |
-| `docs/NATIVE-APP-PLAN.md`                                                 | Android/iOS plan; icon claim corrected; `.well-known` matcher fixed | Verified against repo                                     |
+| `docs/NATIVE-APP-PLAN.md`                                                 | Android/iOS plan; icon claim corrected; `.well-known` matcher fixed | Plan since abandoned — see section 9                      |
 
 A corrupted empty `.git/rebase-merge` (OneDrive reparse point) was removed on 7 Aug with
 `attrib` + delete; the branch tip was already complete. Stray build logs named in the
 previous revision were deleted.
+
+Git's automatic housekeeping now prints `failed to delete '.git/worktrees/dayflow-android-wt'`
+(and `-wt2`) with `Permission denied` after commits. Those are leftovers from the abandoned
+Android work, most likely locked by OneDrive. The commit itself succeeds; the warning is noise.
 
 ---
 
@@ -50,18 +69,20 @@ previous revision were deleted.
 
 Every screen on the roadmap exists. No placeholder pages remain.
 
-The suite below was run on 7 Aug 2026 against `wip/session-handoff-2026-08-06`:
+The first four checks below were run on 31 Dec 2026 against `fix/modal-focus-steal`. The rest
+were last run on 7 Aug 2026 against the PR #1 branch and were not repeated, because the modal
+fix adds no runtime dependency:
 
 | Check                          | Result                                                       |
 | ------------------------------ | ------------------------------------------------------------ |
-| `npx tsc --noEmit`             | Clean                                                        |
-| `npx eslint .`                 | 0 errors, 3 pre-existing `no-console` warnings in `scripts/` |
-| `npx vitest run`               | 399 tests across 16 files, all passing                       |
-| `npx next build`               | Succeeds                                                     |
-| `npx prettier --check .`       | Clean                                                        |
-| `npm run db:bundle:check`      | Clean (regenerated for `0016`/`0017`)                        |
-| `npm audit --audit-level=high` | 0 vulnerabilities                                            |
-| `npm run budget`               | Passes; three ADR-015 allowances still listed                |
+| `npm run typecheck`            | Clean                                                        |
+| `npm run lint`                 | 0 errors, 3 pre-existing `no-console` warnings in `scripts/` |
+| `npm run test`                 | 444 tests across 18 files, all passing                       |
+| `npm run format:check`         | Clean                                                        |
+| `npx next build`               | Succeeded on 7 Aug                                           |
+| `npm run db:bundle:check`      | Clean on 7 Aug — re-run, since `0018` has been added         |
+| `npm audit --audit-level=high` | 0 vulnerabilities on 7 Aug                                   |
+| `npm run budget`               | Passed on 7 Aug; PR #4 measured `/settings` at 199 kB        |
 
 `/insights` and `/settings` both measure 200 kB First Load after splitting the settings
 read hooks from the write path and deferring export/delete cards. Do not recombine
@@ -70,25 +91,25 @@ read hooks from the write path and deferring export/delete cards. Do not recombi
 The three lint warnings are `console.log` calls in `scripts/`, where the rule allows only
 `warn` and `error`. They are build tooling writing to a terminal on purpose.
 
-| Area                                                                   | State                                                                                                          |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Specification suite (37 documents)                                     | Complete                                                                                                       |
-| Database — 17 migrations                                               | `0001`–`0013` applied to the live project; **`0014`–`0017` all need applying**                                 |
-| Foundation — clients, types, auth, query, realtime, Zod                | Complete                                                                                                       |
-| App shell, UI kit, theming, navigation                                 | Complete                                                                                                       |
-| Auth — sign up, sign in, confirmation, password reset, error surfacing | Complete; the consolidation described in the old brief is fully applied                                        |
-| Dashboard, add/edit activity, pending queue, day timeline              | Complete                                                                                                       |
-| Categories manager                                                     | Complete                                                                                                       |
-| Analytics, calendar, day detail, search                                | Complete                                                                                                       |
-| Goals, streaks, productivity score                                     | Complete                                                                                                       |
-| Notifications — service worker, push routes, three cron handlers       | Complete                                                                                                       |
-| AI insights engine                                                     | Complete                                                                                                       |
-| Settings                                                               | Complete, including the data export and delete-account controls                                                |
-| Account deletion                                                       | Decided (ADR-014), implemented in SQL by `0015`, interface built; unrun against a live database                |
-| Tests — Vitest unit suites, two Playwright specs                       | Complete: 332 unit tests across 14 files; the authenticated Playwright spec needs credentials and skips itself |
-| GitHub Actions CI                                                      | **Has now run, and fails.** Two jobs red — see section 8                                                       |
-| PWA icons                                                              | Complete, generated by `npm run icons:generate`, and all three PNGs are committed and unignored                |
-| Security headers — CSP, HSTS                                           | Complete, verified against a running production server                                                         |
+| Area                                                                   | State                                                                                                         |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Specification suite (37 documents)                                     | Complete                                                                                                      |
+| Database — 18 migrations                                               | `0001`–`0013` applied; `0014`–`0018` the operator reports applied in Aug 2026 — **verify in Supabase**        |
+| Foundation — clients, types, auth, query, realtime, Zod                | Complete                                                                                                      |
+| App shell, UI kit, theming, navigation                                 | Complete                                                                                                      |
+| Auth — sign up, sign in, confirmation, password reset, error surfacing | Complete; the consolidation described in the old brief is fully applied                                       |
+| Dashboard, add/edit activity, pending queue, day timeline              | Complete                                                                                                      |
+| Categories manager                                                     | Complete                                                                                                      |
+| Analytics, calendar, day detail, search                                | Complete                                                                                                      |
+| Goals, streaks, productivity score                                     | Complete                                                                                                      |
+| Notifications — service worker, push routes, three cron handlers       | Complete                                                                                                      |
+| AI insights engine                                                     | Complete, off by default; see "AI configuration" in section 3 for what the code actually enforces             |
+| Settings                                                               | Complete, including export, delete-account, Undo and the confirms for irreversible changes                    |
+| Account deletion                                                       | Decided (ADR-014), implemented in SQL by `0015`, interface built; unrun against a live database               |
+| Tests — Vitest suites, two Playwright specs                            | 444 tests across 18 files, one of them a jsdom component test; the authenticated Playwright spec skips itself |
+| GitHub Actions CI                                                      | Fixes for both red jobs merged in PR #1 — see section 8; current state of `main` not rechecked on 31 Dec      |
+| PWA icons                                                              | Complete, generated by `npm run icons:generate`, and all three PNGs are committed and unignored               |
+| Security headers — CSP, HSTS                                           | Complete, verified against a running production server                                                        |
 
 `GO-LIVE.md` section 5 tracks where the documents and the code disagree. All seven entries are
 now closed. The last of them — the user-facing data export and account deletion — was a missing
@@ -120,13 +141,15 @@ http.sslCAInfo   = %LOCALAPPDATA%\dayflow-toolchain\certs\windows-root-ca-bundle
 Pushes take 60 to 120 seconds through that proxy. Set shell timeouts accordingly and do not
 assume a slow push has hung.
 
-**Node is not on the system PATH.** A portable Node 24.19.0 was downloaded and extracted to:
+**Node may or may not be on the PATH.** On 31 Dec 2026 `node -v` resolved directly to
+v24.22.1, with no prefix needed. Try that first. If it fails, the portable Node 24.19.0
+from earlier sessions is extracted to:
 
 ```
 %LOCALAPPDATA%\dayflow-toolchain\node-v24.19.0-win-x64
 ```
 
-Prefix every shell command:
+and every shell command needs this prefix:
 
 ```powershell
 $env:Path = "$env:LOCALAPPDATA\dayflow-toolchain\node-v24.19.0-win-x64;$env:Path"
@@ -197,25 +220,28 @@ the repository will silently disagree. Add a new numbered file instead, and rege
 used by people applying the schema without the CLI, and `npm run db:bundle:check` fails if
 it has drifted.
 
-`0014` and `0015` are pending and are therefore still editable. `0014` was in fact edited
-after it was written, to correct a `security definer` function that set
-`search_path = public` instead of empty, which breached DF-SEC-004 and check 6 of section 9
-of `docs/04-architecture/25-database-schema-and-rls.md`. That was legitimate only because it
-had not been applied. `0016` and `0017` are likewise unapplied and editable. **Once you apply
-any of them, that file becomes immutable like the rest.**
+`0014`–`0018` — scheduled-report support, account deletion, streak semantics, AI write
+policies and `settings.timezone_source` — the operator reported running in the SQL editor in
+Aug 2026. The repository cannot confirm that, so **verify in Supabase before relying on it**:
+`select proname from pg_proc where proname in ('get_period_facts_for_user', 'delete_account')`,
+the `ai_reports` insert/update policies, and a `timezone_source` column on `settings`. Until
+then, treat all five as immutable anyway — editing a file that turns out to have been applied
+is the failure this section exists to prevent. (`0014` was edited once before it was applied,
+to set an empty `search_path` on a `security definer` function per DF-SEC-004; that was
+legitimate only because it had not yet run.)
 
 ### Configuration status
 
-| Item                                                   | State                                                                                                                                 |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`                             | Set to the real project                                                                                                               |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY`                        | Set — note this is the newer `sb_publishable_...` format, not a legacy `anon` JWT                                                     |
-| `SUPABASE_SERVICE_ROLE_KEY`                            | Set — newer `sb_secret_...` format. **Was pasted into a chat transcript, so roll it in Project Settings → API before any deployment** |
-| `CRON_SECRET`, VAPID keys                              | Generated locally, and the VAPID public key is a real 87-character key                                                                |
-| Migrations `0014`–`0017`                               | **Not applied.** Apply them in order, on their own, in the SQL editor                                                                 |
-| Auth → URL Configuration                               | Done, including the `**` wildcard redirect                                                                                            |
-| Auth → Providers → Email → Confirm email               | Off, which is correct for development. **Must be on before deploying**                                                                |
-| Vault secrets `dayflow_app_url`, `dayflow_cron_secret` | Not created. Reminders will not fire until they are — see README step 7                                                               |
+| Item                                                   | State                                                                                                                         |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`                             | Set to the real project                                                                                                       |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`                        | Set — note this is the newer `sb_publishable_...` format, not a legacy `anon` JWT                                             |
+| `SUPABASE_SERVICE_ROLE_KEY`                            | Set — newer `sb_secret_...` format. **Was pasted into a chat transcript; revoking the old key is still open**                 |
+| `CRON_SECRET`, VAPID keys                              | Generated locally, and the VAPID public key is a real 87-character key. Whether `CRON_SECRET` is set in Vercel is **unknown** |
+| Migrations `0014`–`0018`                               | Operator reports applied in Aug 2026. **Verify in Supabase** — see above                                                      |
+| Auth → URL Configuration                               | Done, including the `**` wildcard redirect                                                                                    |
+| Auth → Providers → Email → Confirm email               | **Still open.** Needs custom SMTP configured first, since Supabase's built-in sender is rate-limited                          |
+| Vault secrets `dayflow_app_url`, `dayflow_cron_secret` | Not created. Reminders will not fire until they are — see README step 7                                                       |
 
 The project is otherwise fully configured, and the app can talk to the real database.
 
@@ -224,6 +250,26 @@ warning that the Vault secrets are absent. That is expected, not a fault. The cr
 handlers they need now exist, so creating the Vault secrets is the only remaining step.
 
 Everything that must change when this stops being a development project is in `GO-LIVE.md`.
+
+### AI configuration
+
+What `src/lib/env.ts` and `src/lib/ai/provider.ts` actually do, which is not quite what the
+documents say:
+
+- `AI_ENABLED` defaults to `false`. Off, or on with no key for the chosen provider, every
+  report is the deterministic one built from `get_period_facts`, marked
+  `generatedBy: "deterministic"`. A provider error or timeout degrades to the same report
+  rather than failing.
+- `AI_PROVIDER` is `openai` or `anthropic` and nothing else; it defaults to `openai`.
+  `AI_MODEL` defaults to `gpt-4o-mini` whichever provider is chosen, so switching to Anthropic
+  means setting the model too.
+- Each provider call has a **25 s** timeout and **no retry**. `/api/reports/generate` allows
+  **20 generations per user per rolling 24 hours**. There is **no monthly ceiling**.
+
+`docs/04-architecture/29-ai-architecture-and-prompt-contracts.md` requires a 30 s timeout
+(DF-AIA-021), one retry with backoff (DF-AIA-022) and a per-user monthly ceiling (DF-AIA-041,
+DF-AI-052). None of the three is built. The ceiling is the one that matters before
+`AI_ENABLED` is turned on in production — see section 9.
 
 ---
 
@@ -329,8 +375,9 @@ violated by accident:
    now. If the middleware is ever moved back, reinstate a check that distinguishes "no
    session" from "could not ask", so a dropped request does not declare a valid link dead.
 
-1. **Apply migrations `0014`, `0015`, `0016` and `0017`** to the live database, in order, in
-   the SQL editor. This cannot be done from this repository. `/api/cron/daily-report` depends
+1. **Verify migrations `0014`–`0018` on the live database.** The operator reports applying them
+   in Aug 2026; confirm with the checks in section 3 rather than assuming either way. What
+   depends on each, if any turns out to be missing: `/api/cron/daily-report` depends
    on `0014`: `buildReport` is given a user id there, which takes the
    `get_period_facts_for_user` branch in `src/lib/ai/report.ts` lines 56-63, and that function
    is what `0014` adds. `/api/reports/generate` does **not** — it omits the user id, so it
@@ -339,11 +386,14 @@ violated by accident:
    makes account deletion possible at all — see the note below. `0016` is the streak semantics
    fix from section 7.1. Until `0015` is applied, the delete-account dialog reports the feature
    as unavailable and deletes nothing, which is the `PGRST202` branch in
-   `src/features/settings/delete-account.ts`. Until `0016`/`0017` are applied, streaks and
-   insights keep their production defects even though the code on the branch is correct.
+   `src/features/settings/delete-account.ts`. Without `0016`/`0017`, streaks and insights
+   keep their production defects even though the code on `main` is correct. Without `0018`,
+   choosing a time zone in Settings fails to save, because the write sets `timezone_source`.
 2. **Create the Vault secrets** `dayflow_app_url` and `dayflow_cron_secret`, per
-   `GO-LIVE.md` 1.6. Until they exist the scheduled jobs run and do nothing.
-3. **Verify the data export and the account deletion interface** against a throwaway account
+   `GO-LIVE.md` 1.6. Until they exist the scheduled jobs run and do nothing. Separately,
+   whether `CRON_SECRET` is set in Vercel is **unknown**; `src/lib/env.ts` requires it on the
+   server, and the cron routes cannot authenticate Vercel Cron without it.
+3. **Verify the data export and the account deletion interface** against a throwaway account — **open**
    on the live project. Both are now built, and this item is no longer construction work —
    the procedure is step 42 of `GO-LIVE-STEPS.md`. What exists: `/api/export` streams every
    table as JSON or one table as CSV (DF-PRV-020, DF-SET-022); the delete dialog states what
@@ -355,12 +405,24 @@ violated by accident:
    That last part is not taste. `delete_account` returns after destroying the rows, but the
    caller's access token stays valid until it expires, so the interface signs out
    immediately rather than relying on the next request to fail. Nothing about it has been
-   run against a database that actually has `0015` applied.
+   run against a database that actually has `0015` applied. Until the modal fix on
+   `fix/modal-focus-steal` is merged, the live dialog cannot be completed at all, because
+   focus leaves the phrase field after each keystroke.
 
 4. **Decide the bundle budget question.** See below. It is a decision, not a defect.
-5. **End-to-end verification against the live project** — sign up, record an activity,
-   close it, confirm it syncs to a second device, confirm a reminder fires. The checklist is
-   `GO-LIVE.md` 3.3.
+5. **End-to-end verification against the live project** — **open**. Sign up, record an
+   activity, close it, confirm it syncs to a second device, confirm a reminder fires. The
+   checklist is `GO-LIVE.md` 3.3.
+6. **Operator items still open or unknown** as of 31 Dec 2026:
+
+   | Item                                                    | State   |
+   | ------------------------------------------------------- | ------- |
+   | Revoke the service role key pasted into a transcript    | Open    |
+   | Custom SMTP, then turn on Confirm email                 | Open    |
+   | `CRON_SECRET` set in Vercel                             | Unknown |
+   | Data export and account deletion verified live (item 3) | Open    |
+   | Full end-to-end smoke test (item 5)                     | Open    |
+   | The eu.org domain                                       | Unknown |
 
 **Account deletion was impossible before `0015`, by any route.** The
 `protect_system_parent_category` trigger from `0008` refuses to delete a `parent_categories`
@@ -530,7 +592,7 @@ each one explicit, non-overlapping file ownership.
 
 A second failure mode appeared on 6 Aug 2026: **the workspace disconnected while five agents
 were running, and all of them died mid-task.** Their partial edits stayed on disk with no
-record of what was finished and what was abandoned, which is what section 0 is cleaning up
+record of what was finished and what was abandoned, which is what PR #1 cleaned up
 after. The lesson is to commit at each completed unit of work rather than at the end of a batch,
 so that an interruption costs one change instead of five.
 
@@ -540,8 +602,8 @@ so that an interruption costs one change instead of five.
 
 The app went live on Vercel on 6 Aug 2026 and was used. Five defects surfaced within the hour,
 which is worth noting on its own: none of them were caught by 332 unit tests, because all five
-live in the gap between a correct function and a correct product. Fixes for four are on the WIP
-branch, unverified. Intent is recorded here because the workers that wrote them are gone.
+live in the gap between a correct function and a correct product. Fixes for four were merged
+to `main` in PR #1. Intent is recorded here because the workers that wrote them are gone.
 
 ### 7.1 The streak said 731 days on a new account
 
@@ -554,8 +616,8 @@ under 30m a day" is congratulated on a 731-day current streak and a 731-day best
 The same logic means a lapsed user's streak **grows while they are away**, which inverts the
 entire point of a streak. Do not fix only the display: the semantics are wrong, and the fix
 needs a lower bound at account creation and a distinction between "met" and "no data".
-`supabase/migrations/0016_streak_semantics.sql` is the attempt. It is unapplied and therefore
-still editable — see section 3 on immutability.
+`supabase/migrations/0016_streak_semantics.sql` is the fix. The operator reports it applied;
+treat it as immutable — see section 3.
 
 ### 7.2 Settings would not save
 
@@ -579,25 +641,27 @@ be tested without rendering.
 
 Reports failed to generate from the live site. Note the migration dependency in section 6 item
 1 before assuming the code is at fault: `/api/reports/generate` takes the `get_period_facts`
-branch and works on today's schema, whereas `/api/cron/daily-report` needs `0014`, which is
-still unapplied.
+branch and needs `0017` for its write policies, whereas `/api/cron/daily-report` needs `0014`.
+Both are reported applied but unverified.
 
 ### 7.5 The mobile navigation bar is missing — and may still be
 
-Reported by the operator on a phone. **No dedicated fix was needed on the branch:**
-`src/components/layout/app-shell.tsx` already renders a fixed bottom tab bar with
+Reported by the operator on a phone. PRs #2 and #3 replaced the fifth tab with a More sheet
+and made the bar easier to see in dark mode, but neither reproduced the original report.
+`src/components/layout/app-shell.tsx` renders a fixed bottom tab bar with
 `md:hidden` and safe-area padding, mounted from the authenticated layout. If it is still
 absent on a real device after deploy, the defect is runtime (viewport, overlay, or install
 mode), not a missing component. Verify on a phone before rebuilding navigation.
 
 ---
 
-## 8. CI has now run; the WIP branch should clear both red jobs
+## 8. CI has run; PR #1 carried fixes for both red jobs
 
 Earlier revisions of this file, and section 3 of the deployment runbook, said the workflows had
 never executed. That is no longer true — the first run was triggered by the push on 6 Aug 2026.
-Two jobs were red on `main`. Fixes for both are on the WIP branch and have been verified
-locally (`npm audit --audit-level=high` is clean; the public e2e expectations match the page).
+Two jobs were red on `main`. Fixes for both were verified locally (`npm audit --audit-level=high`
+clean; the public e2e expectations match the page) and merged in PR #1. Check the Actions tab
+for the current state of `main` rather than trusting this file.
 
 **`Dependency audit`** was exiting 1 on high/critical advisories. The lockfile overrides for
 `postcss` and `sharp` clear them.
@@ -622,6 +686,11 @@ and upload-artifact was wrong.
 Two proposal documents were written on 6 Aug 2026 and are on `main`:
 `docs/PRODUCT-IDEAS.md` (AI coaching, retention, Digital Wellbeing and install feasibility)
 and `docs/NATIVE-APP-PLAN.md` (Android and iOS packaging).
+
+**The Android Trusted Web Activity work was abandoned in Aug 2026.** No `assetlinks.json` or
+signing key exists, and nothing depends on one. `docs/NATIVE-APP-PLAN.md` is kept as a record
+of what was considered, not as a plan in progress; do not resume it without the operator
+asking.
 
 Writing them surfaced the following, none of it acted on. These are claims from an audit, so
 verify before building on any of them:
@@ -649,18 +718,12 @@ verify before building on any of them:
 - **The manifest's "Add activity" shortcut does nothing.** It points at `/dashboard?add=1` and
   no code reads the `add` parameter.
 - **The per-user monthly AI ceiling required by DF-AI-052 does not exist.** Only a
-  20-per-day generation count does. This is a cost-exposure gap, not a feature gap.
-- **`/.well-known/assetlinks.json` may be returning the sign-in page**, because the middleware
-  matcher excludes `sw.js`, `manifest.webmanifest` and `icons/` but not `.well-known/`. Digital
-  Asset Links needs an unredirected 200, so an Android Trusted Web Activity would fail
-  verification and show a browser bar. Unconfirmed, but cheap to check and cheap to fix.
+  20-per-day generation count does. This is a cost-exposure gap, not a feature gap, and it is
+  harmless only while `AI_ENABLED` stays false — see "AI configuration" in section 3.
 
 **One claim in `docs/NATIVE-APP-PLAN.md` was wrong and is now corrected in that file.** It
 stated there were no icon PNGs in the repository. All three are committed and unignored —
-`git ls-files public` lists `icon-192.png`, `icon-512.png` and `icon-maskable-512.png`. The
-middleware matcher now also excludes `.well-known/`, so Digital Asset Links will not be
-redirected to sign-in once `public/.well-known/assetlinks.json` exists. The file itself is
-still absent until a signing fingerprint is known.
+`git ls-files public` lists `icon-192.png`, `icon-512.png` and `icon-maskable-512.png`.
 
 Two verdicts from `docs/PRODUCT-IDEAS.md` worth not relitigating: a **chat bot is not
 recommended**, because the first two things users would ask it — log this for me, add up my
