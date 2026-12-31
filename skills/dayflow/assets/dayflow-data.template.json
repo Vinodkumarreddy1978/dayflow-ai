@@ -1,0 +1,63 @@
+{
+  "format": "dayflow-data",
+  "schema_version": 1,
+  "written_by": "dayflow-skill 1.0.0",
+  "about": "DayFlow data file. Edit with care: times are local with their UTC offset, durations are derived from start and end. Field guide: references/data-format.md in the DayFlow skill.",
+  "created_at": "REPLACE-WITH-NOW e.g. 2027-01-05T09:00+00:00",
+  "updated_at": "REPLACE-WITH-NOW e.g. 2027-01-05T09:00+00:00",
+  "settings": {
+    "timezone": "REPLACE-WITH-IANA-ZONE e.g. Europe/London",
+    "utc_offset_fallback": null,
+    "week_starts_on": "monday",
+    "productivity_enabled": true,
+    "reminders": {
+      "daily_enabled": true,
+      "daily_time": "21:00",
+      "weekly_enabled": true,
+      "weekly_day": "sunday",
+      "weekly_time": "18:00"
+    },
+    "calendar": {
+      "enabled": true,
+      "category": "meetings",
+      "store_titles": true,
+      "my_emails": [],
+      "tentative": "ask",
+      "lookback_days": 14
+    }
+  },
+  "groups": [
+    {"id": "work", "name": "Work", "color": "#2563eb", "weight": 0.8, "is_distraction": false, "is_system": false, "archived": false},
+    {"id": "learning", "name": "Learning", "color": "#4f46e5", "weight": 1.0, "is_distraction": false, "is_system": false, "archived": false},
+    {"id": "health", "name": "Health", "color": "#16a34a", "weight": 0.9, "is_distraction": false, "is_system": false, "archived": false},
+    {"id": "personal", "name": "Personal", "color": "#0891b2", "weight": 0.3, "is_distraction": false, "is_system": false, "archived": false},
+    {"id": "entertainment", "name": "Entertainment", "color": "#9333ea", "weight": 0.0, "is_distraction": false, "is_system": false, "archived": false},
+    {"id": "distracted-time", "name": "Distracted Time", "color": "#e11d48", "weight": -0.8, "is_distraction": true, "is_system": true, "archived": false}
+  ],
+  "categories": [
+    {"id": "office", "name": "Office", "group": "work", "color": null, "archived": false},
+    {"id": "meetings", "name": "Meetings", "group": "work", "color": null, "archived": false},
+    {"id": "email", "name": "Email", "group": "work", "color": null, "archived": false},
+    {"id": "reading", "name": "Reading", "group": "learning", "color": null, "archived": false},
+    {"id": "courses", "name": "Courses", "group": "learning", "color": null, "archived": false},
+    {"id": "practice", "name": "Practice", "group": "learning", "color": null, "archived": false},
+    {"id": "gym", "name": "Gym", "group": "health", "color": null, "archived": false},
+    {"id": "walking", "name": "Walking", "group": "health", "color": null, "archived": false},
+    {"id": "sleep", "name": "Sleep", "group": "health", "color": null, "archived": false},
+    {"id": "family", "name": "Family", "group": "personal", "color": null, "archived": false},
+    {"id": "chores", "name": "Chores", "group": "personal", "color": null, "archived": false},
+    {"id": "travel", "name": "Travel", "group": "personal", "color": null, "archived": false},
+    {"id": "movies", "name": "Movies", "group": "entertainment", "color": null, "archived": false},
+    {"id": "music", "name": "Music", "group": "entertainment", "color": null, "archived": false},
+    {"id": "gaming", "name": "Gaming", "group": "entertainment", "color": null, "archived": false},
+    {"id": "social-media", "name": "Social Media", "group": "distracted-time", "color": null, "archived": false},
+    {"id": "random-browsing", "name": "Random Browsing", "group": "distracted-time", "color": null, "archived": false}
+  ],
+  "goals": [],
+  "entries": [],
+  "calendar": {
+    "last_sync": null,
+    "tombstones": []
+  },
+  "changes": []
+}
